@@ -81,10 +81,23 @@ def render(request, template_name, status=200, **context):
     return templates.TemplateResponse(request=request, name=template_name + '.html', context={
         'user': request.state.user, 'csrf': request.state.session['csrf'], **context}, status_code=status)
 
+def admin_setup_method(request):
+    key = os.getenv('TILALEM_ADMIN_SETUP_KEY')
+    if key is not None:
+        return 'key' if len(key.strip()) >= 32 else None
+    if os.getenv('RENDER') != 'true' and request.client and request.client.host in ('127.0.0.1', '::1'):
+        return 'local'
+    return None
+
 def auth_render(request, mode='login', status=200, **context):
     with db() as c:
-        can_setup = not c.execute("SELECT 1 FROM users WHERE role='admin'").fetchone()
-    return render(request, 'auth', status=status, mode=mode, can_setup=can_setup, **context)
+        has_admin = c.execute("SELECT 1 FROM users WHERE role='admin' LIMIT 1").fetchone() is not None
+    setup_method = admin_setup_method(request)
+    if mode == 'setup' and not has_admin and setup_method is None:
+        mode = 'login'
+        context['error'] = 'Бұл серверде әкімшіні веб-бет арқылы баптау жабық.'
+    return render(request, 'auth', status=status, mode=mode, has_admin=has_admin,
+                  setup_method=setup_method, **context)
 
 def require_user(request):
     if not request.state.user:
@@ -234,14 +247,21 @@ def register(request: Request, name: str = Form(...), email: str = Form(...), pa
     return create_account(request,name,email,password,username,admin=False)
 
 @app.post('/setup')
-def setup(request: Request, name: str = Form(...), email: str = Form(...), password: str = Form(...), username: str = Form(...)):
+def setup(request: Request, name: str = Form(...), email: str = Form(...), password: str = Form(...),
+          username: str = Form(...), setup_key: str = Form('')):
+    method = admin_setup_method(request)
+    if method is None:
+        raise HTTPException(403, 'Бұл серверде әкімшіні веб-бет арқылы баптау жабық.')
+    if method == 'key':
+        expected = os.environ['TILALEM_ADMIN_SETUP_KEY'].strip()
+        if not secrets.compare_digest(setup_key.strip().encode(), expected.encode()):
+            return auth_render(request, 'setup', status=403, error='Баптау кілті дұрыс емес.',
+                               name=name, email=email, username=username)
     return create_account(request,name,email,password,username,admin=True)
 
 def create_account(request, name, email, password, username, admin=False):
     name, email, username = name.strip(), email.strip().lower(), username.strip().lower()
     mode = 'setup' if admin else 'register'
-    if admin and (not request.client or request.client.host not in ('127.0.0.1','::1')):
-        raise HTTPException(403,'Алғашқы әкімшіні тек осы компьютерден жасаңыз немесе manage.py қолданыңыз.')
     error = None
     if not 2 <= len(name) <= 80:
         error = 'Аты-жөніңіз 2–80 таңбадан тұруы керек.'
