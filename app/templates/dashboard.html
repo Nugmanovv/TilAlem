@@ -1,0 +1,106 @@
+{% extends 'base.html' %}{% block title %}Жеке кабинет — TilÁlem{% endblock %}
+{% block content %}<section class="wrap section">
+<span class="eyebrow">ЖЕКЕ КАБИНЕТ</span>
+<h1 class="page-title">Сәлем, {{ user.name }}!</h1>
+{% if request.query_params.get('password')=='changed' %}<p class="order-note" role="status">Құпиясөз өзгертілді. Басқа құрылғылардағы сессиялар жабылды.</p>{% endif %}
+<p class="lead">Логин: <strong>{{ user.username or user.email }}</strong>. Курстарыңыз, тапсырыстарыңыз және оқу нәтижелеріңіз осы жерде.</p>
+<nav class="tabs" aria-label="Кабинет бөлімдері">
+<a href="#my-courses">Менің курстарым</a>
+<a href="#orders">Тапсырыстар</a>
+<a href="#learning">Сабақтар мен тесттер</a>
+<a href="#results">Нәтижелер</a>
+<a href="/change-password">Құпиясөзді өзгерту</a>
+</nav>
+<div id="my-courses" class="section-heading">
+<h2>Менің курстарым</h2>
+<a href="/courses">Жаңа курс таңдау ↗</a>
+</div>
+<div class="cards">{% for course in courses %}<article class="panel">
+<span class="pill">{{ course.language }} · {{ course.level }}</span>
+<h3>{{ course.title }}</h3>
+<p>{{ course.done }} / {{ course.total }} сабақ аяқталды</p>
+<progress value="{{ course.done }}" max="{{ course.total or 1 }}" aria-label="Курс прогресі">
+</progress>
+<p class="caption">Сатып алу кезіндегі баға: {{ course.price_at_enrollment|money }}</p>{% if course.active %}<a class="button small" href="/courses/{{ course.id }}">Жалғастыру →</a>{% else %}<p class="alert">Курс уақытша мұрағатта.</p>{% endif %}</article>{% else %}<div class="empty">
+<h3>Алғашқы курсыңызды таңдаңыз</h3>
+<p>Сатып алу тапсырысын әкімші растаған соң, курс осында ашылады.</p>
+<a class="button" href="/courses">Өнімдерді қарау ↗</a>
+</div>{% endfor %}</div>
+<h2 id="orders">Менің тапсырыстарым</h2>{% if request.query_params.get('ordered') %}<p class="order-note" role="status">Тапсырыс тіркелді. Әкімші растаған соң курсқа қолжетімділік беріледі.</p>{% endif %}<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>№</th>
+<th>Өнім</th>
+<th>Баға</th>
+<th>Мәртебе</th>
+<th>Уақыты UTC</th>
+</tr>
+</thead>
+<tbody>{% for order in orders %}<tr>
+<td>#{{ order.id }}</td>
+<td>{{ order.title }}</td>
+<td>{{ order.price_at_order|money }}</td>
+<td>
+<span class="badge {% if order.status=='confirmed' %}success{% endif %}">{{ {'new':'Растауды күтуде','confirmed':'Расталды','cancelled':'Тоқтатылды'}[order.status] }}</span>
+</td>
+<td>{{ order.created_at }}</td>
+</tr>{% else %}<tr>
+<td colspan="5">Әзірге тапсырыс жоқ.</td>
+</tr>{% endfor %}</tbody>
+</table>
+</div>
+<h2 id="learning">Сабақтар мен тесттер</h2>
+<div class="learning-grid">
+<aside class="panel">
+<h3>Сабақ таңдау</h3>{% for lesson in lessons %}<a class="lesson-link {% if selected_lesson and selected_lesson.id==lesson.id %}selected{% endif %}" href="/dashboard?lesson={{ lesson.id }}#learning">
+<small>{{ lesson.language }}</small>{{ lesson.title }}</a>{% else %}<p class="caption">Сабақтар сатып алу расталғаннан кейін көрсетіледі.</p>{% endfor %}</aside>
+<div>{% if selected_lesson %}<div class="panel">
+<span class="eyebrow">{{ selected_lesson.course_title }}</span>
+<h2>{{ selected_lesson.title }}</h2>
+<div class="lesson-content">{{ selected_lesson.content }}</div>
+</div>
+{% if result %}<section class="panel result-panel" aria-label="Тест нәтижесі">
+<h2>{% if result.passed %}Жақсы нәтиже!{% else %}Тағы жаттығып көрейік.{% endif %}</h2>
+<strong>{{ (100*result.score/result.total)|round|int }}%</strong>
+<p>{{ result.total }} сұрақтың {{ result.score }} жауабы дұрыс. Нәтиже сақталды.</p>{% for item in result.feedback %}<div class="feedback text-left">
+<span class="badge {% if item.correct %}success{% endif %}">{% if item.correct %}Дұрыс{% else %}Қате{% endif %}</span>
+<h3>{{ item.prompt }}</h3>
+<p>Дұрыс жауап: {{ item.answer }}</p>
+<p>{{ item.explanation }}</p>
+</div>{% endfor %}</section>{% endif %}
+<section id="quiz" class="panel">
+<h2>Біліміңізді тексеріңіз</h2>
+<p class="caption">Өту шегі — 70%. Қайта тапсыруға болады.</p>{% if questions %}<form method="post" action="/lessons/{{ selected_lesson.id }}/quiz">
+<input type="hidden" name="csrf" value="{{ csrf }}">{% for q in questions %}<fieldset class="question">
+<legend>{{ loop.index }}. {{ q.prompt }}</legend>{% for option in q.options %}<label class="option">
+<input type="radio" name="q_{{ q.id }}" value="{{ loop.index0 }}" required>
+<span>{{ option }}</span>
+</label>{% endfor %}</fieldset>{% endfor %}<button class="button">Нәтижені көру →</button>
+</form>{% else %}<p>Бұл сабаққа тест әлі қосылмаған.</p>{% endif %}</section>{% else %}<div class="empty">
+<h3>Оқуды жалғастырайық</h3>
+<p>Сол жақтағы тізімнен сабақ таңдаңыз.</p>
+</div>{% endif %}</div>
+</div>
+<h2 id="results">Соңғы нәтижелер</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Сабақ</th>
+<th>Дұрыс жауап</th>
+<th>Нәтиже</th>
+<th>Уақыты UTC</th>
+</tr>
+</thead>
+<tbody>{% for item in attempts %}<tr>
+<td>{{ item.title }}</td>
+<td>{{ item.score }} / {{ item.total }}</td>
+<td>{{ (100*item.score/item.total)|round|int }}%</td>
+<td>{{ item.created_at }}</td>
+</tr>{% else %}<tr>
+<td colspan="4">Әзірге тест тапсырылмады.</td>
+</tr>{% endfor %}</tbody>
+</table>
+</div>
+</section>{% endblock %}

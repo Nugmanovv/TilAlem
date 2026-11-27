@@ -1,0 +1,22 @@
+<div class="cards">{% for course in courses %}<article class="course-card">
+<div class="course-art art-{{ loop.index0 % 3 }}">
+<span class="pill">{{ course.level }} · Бастапқы деңгей</span>
+<span class="art-word">{{ {'Ағылшын':'Hello.','Түрік':'Merhaba.','Неміс':'Hallo.'}.get(course.language,'Сәлем.') }}</span>
+<span class="art-caption">Жаңа тіліңіз осы жерден басталады ↗</span>
+</div>
+<div class="card-body">
+<span class="eyebrow">{{ course.language }} тілі · {{ course.weeks }} апта</span>
+<h3>
+<a href="/courses/{{ course.id }}">{{ course.title }}</a>
+</h3>
+<p>{{ course.description }}</p>
+<div class="card-bottom">
+<strong>{{ course.price|money }}</strong>
+<a href="/courses/{{ course.id }}" aria-label="{{ course.title }} курсын ашу">Курсты ашу ↗</a>
+</div>
+</div>
+</article>{% else %}<div class="empty">
+<h3>Курс табылмады</h3>
+<p>Басқа сөзбен іздеп көріңіз немесе барлық курсты ашыңыз.</p>
+<a href="/courses">Барлық курс</a>
+</div>{% endfor %}</div>

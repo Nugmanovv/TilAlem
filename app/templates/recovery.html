@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Құпиясөзді қалпына келтіру — TilÁlem{% endblock %}
+{% block content %}
+<section class="auth-layout wrap section">
+  <div class="auth-intro">
+    <span class="eyebrow">ТІРКЕЛГІГЕ ҚАЙТА ОРАЛУ</span>
+    <h1 class="page-title">Оқуды<br>жалғастырыңыз.</h1>
+    <p class="lead">Құпиясөзіңізді жаңартып, сабақтарыңыз бен нәтижелеріңізге қайта қол жеткізіңіз.</p>
+  </div>
+  <div class="panel auth-panel">
+    {% if mode=='forgot' %}
+      <h2>Құпиясөзді ұмыттыңыз ба?</h2>
+      {% if sent %}
+        <p class="order-note" role="status">Сұрау қабылданды. Егер бұл пошта тіркелген болса, қалпына келтіру сұрауы өңделеді.</p>
+        {% if mail_enabled %}<p>Поштаңыздың кіріс және спам папкаларын тексеріңіз. Хат келмесе, сайт әкімшісіне хабарласыңыз.</p>
+        {% else %}<p class="alert" role="status">Пошта жіберу әлі қосылмаған. Сондықтан бұл сұраудан кейін хат немесе код келмейді.</p><p>Әкімші тіркелгіңізді тексеріп, жаңа құпиясөз қоюға арналған бір реттік сілтеме бере алады.</p>{% endif %}
+      {% else %}
+        <p>Тіркелген кезде көрсеткен электрондық поштаңызды енгізіңіз.</p>
+        {% if not mail_enabled %}<p class="alert" role="status">Пошта жіберу әлі қосылмаған. Хат немесе код жіберілмейді. Сайт иесі алдымен Gmail қызметін баптауы керек.</p><p class="caption">Әзірге тіркелгіні қалпына келтіру сұрауын әкімшіге жіберуге болады.</p>{% else %}<p class="caption">Поштаңызға жаңа құпиясөз қоюға арналған бір реттік сілтеме жіберіледі.</p>{% endif %}
+        {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+        <form method="post" action="/forgot-password">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label>Электрондық пошта<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+          <button class="button full">{% if mail_enabled %}Қалпына келтіру хатын жіберу{% else %}Әкімшіге сұрау жіберу{% endif %}</button>
+        </form>
+      {% endif %}
+      <p><a href="/auth">Кіру бетіне оралу</a></p>
+    {% elif mode=='issued' %}
+      <h2>Қалпына келтіру сілтемесі</h2>
+      <p><strong>{{ account.name }}</strong><br>{{ account.email }}</p>
+      <p>Сілтеме 30 минут жарамды және бір рет қолданылады. Жаңа сілтеме жасалса, бұрынғысы жарамсыз болады.</p>
+      <label>Бір реттік сілтеме<textarea readonly rows="4" spellcheck="false">{{ recovery_url }}</textarea></label>
+      <p class="caption">Тіркелгі иесін тексергеннен кейін, сілтемені тек сол адамға беріңіз. Жаңа құпиясөзін қолданушы өзі енгізеді.</p>
+      <p><a href="/admin?tab=users">Қолданушыларға оралу</a></p>
+    {% else %}
+      <h2>{% if mode=='change' %}Құпиясөзді өзгерту{% else %}Жаңа құпиясөз{% endif %}</h2>
+      {% if invalid %}
+        <div class="alert" role="alert">Сілтеме жарамсыз, қолданылған немесе мерзімі аяқталған.</div>
+        <p><a href="/forgot-password">Жаңа сұрау жіберу</a></p>
+      {% else %}
+        <p>Кемінде 8 таңбадан тұратын жаңа құпиясөз қойыңыз.</p>
+        {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+        <form method="post" action="{% if mode=='change' %}/change-password{% else %}/reset-password{% endif %}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          {% if mode=='change' %}<label>Қазіргі құпиясөз<input type="password" name="current_password" autocomplete="current-password" maxlength="128" required></label>{% endif %}
+          <input type="hidden" name="token" value="{{ token }}">
+          <label>Жаңа құпиясөз<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+          <label>Құпиясөзді қайталаңыз<input type="password" name="password_confirm" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+          <button class="button full">Құпиясөзді сақтау</button>
+        </form>
+        {% if mode=='change' %}<p><a href="/dashboard">Жеке кабинетке оралу</a></p>{% endif %}
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block content %}<section class="wrap section">
+<span class="eyebrow">БІЛІМГЕ АПАРАР ЖОЛ</span>
+<h1 class="page-title">Өнімдер · тіл курстары</h1>
+<p class="lead">Мақсатыңызға сай тілді таңдаңыз. Бағдарламаны қарап, оқуды бастаңыз.</p>
+<form class="filters" method="get">
+<label>Курсты іздеу<input type="search" name="q" value="{{ q }}" placeholder="Курс атауы немесе сипаттамасы">
+</label>
+<label>Тіл<select name="language">
+<option value="">Барлық тіл</option>{% for item in languages %}<option {% if language == item.language %}selected{% endif %}>{{ item.language }}</option>{% endfor %}</select>
+</label>
+<button class="button">Іздеу</button>
+<a href="/courses">Тазарту</a>
+</form>{% include '_cards.html' %}</section>{% endblock %}

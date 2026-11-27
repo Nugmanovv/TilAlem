@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}TilÁlem — тіл үйренуге алғашқы қадам{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css?v=20261120-carousel">
+<script src="/static/app.js" defer>
+</script>
+<script src="/static/carousel.js?v=20261120-carousel" defer>
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Мазмұнға өту</a>
+<header class="header">
+<a class="brand" href="/">
+<span class="brand-icon">T</span>TilÁlem<span class="brand-dot">.</span>
+</a>
+<nav aria-label="Негізгі мәзір">
+<a href="/">Басты бет</a>
+<a href="/courses">Өнімдер</a>
+<a href="/dashboard#learning">Сабақтар</a>
+</nav>
+<div class="account">{% if user %}<a class="button small secondary" href="/dashboard">Жеке кабинет</a>{% if user.role == 'admin' %}<a href="/admin">Әкімші</a>{% endif %}<form action="/logout" method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="text-button">Шығу</button>
+</form>{% else %}<a href="/auth">Кіру</a>
+<a class="button small" href="/auth?mode=register">Тіркелу ↗</a>{% endif %}</div>
+</header>
+<main id="main">{% block content %}{% endblock %}</main>
+<footer>
+<a class="brand" href="/">TilÁlem.</a>
+<p>Күн сайын бір қадам. Жаңа тілге, жаңа мүмкіндікке.</p>
+<span>Веб бағдарламалау · Курстық жоба · 2026</span>
+<p><a href="/docs">FastAPI · Swagger API</a></p>
+</footer>
+</body>
+</html>

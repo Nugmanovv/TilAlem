@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Тіркелу және кіру — TilÁlem{% endblock %}
+{% block content %}
+<section class="auth-layout wrap section">
+  <div class="auth-intro">
+<span class="eyebrow">ТІЛ ҮЙРЕНУГЕ ҚОШ КЕЛДІҢІЗ</span>
+<h1 class="page-title">Өз логиніңіз.<br>Өз оқу әлеміңіз.</h1>
+<p class="lead">Тіркелгі жасаңыз, тіл курсын таңдаңыз және жаңа мүмкіндіктерге қадам басыңыз.</p>
+<div class="quote">«Бір тіл — бір әлем.»<span>TilÁlem-мен бірге үйреніңіз</span>
+</div>
+</div>
+  <div class="panel auth-panel">
+    <nav class="tabs" aria-label="Тіркелгі әрекеттері">
+<a class="{% if mode=='login' %}active{% endif %}" href="/auth">Кіру</a>
+<a class="{% if mode=='register' %}active{% endif %}" href="/auth?mode=register">Тіркелу</a>{% if can_setup %}<a class="{% if mode=='setup' %}active{% endif %}" href="/auth?mode=setup">Алғашқы әкімші</a>{% endif %}</nav>
+    <h2>{% if mode=='setup' %}Әкімшіні баптау{% elif mode=='register' %}Тіркелгі жасау{% else %}Тіркелгіге кіру{% endif %}</h2>
+    {% if mode=='setup' and not can_setup %}<p class="alert">Әкімші бұрын жасалған. Өз логиніңізбен кіріңіз.</p>{% else %}
+    {% if mode=='setup' %}<p class="caption">Сайт иесі үшін бір реттік баптау. Әкімшінің логині мен құпиясөзін өзіңіз белгілеңіз.</p>{% endif %}
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+    {% if reset_done %}<p class="order-note" role="status">Құпиясөз жаңартылды. Жаңа құпиясөзіңізбен кіріңіз.</p>{% endif %}
+    <form method="post" action="{% if mode=='setup' %}/setup{% elif mode=='register' %}/register{% else %}/login{% endif %}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if mode!='login' %}<label>Аты-жөніңіз<input name="name" autocomplete="name" value="{{ name|default('') }}" required minlength="2" maxlength="80">
+</label>
+<label>Өзіңіз таңдаған логин<input name="username" value="{{ username|default('') }}" autocomplete="username" required pattern="[A-Za-z0-9_.-]{3,32}" minlength="3" maxlength="32" placeholder="Мысалы: aida_01">
+</label>
+<p class="caption">3–32 латын әрпі, сан, нүкте, сызықша немесе төменгі сызық.</p>
+<label>Электрондық пошта<input type="email" name="email" value="{{ email|default('') }}" autocomplete="email" required maxlength="254">
+</label>{% else %}<label>Логин немесе электрондық пошта<input name="login" value="{{ login|default('') }}" autocomplete="username" required maxlength="254">
+</label>{% endif %}
+      <label>Құпиясөз<input type="password" name="password" autocomplete="{% if mode!='login' %}new-password{% else %}current-password{% endif %}" required minlength="8" maxlength="128">
+</label>
+<p class="caption">Құпиясөзді өзіңіз орнатасыз. Кемінде 8 таңба қолданыңыз.</p>
+      <button class="button full">{% if mode=='setup' %}Әкімшіні жасау ↗{% elif mode=='register' %}Тіркелу ↗{% else %}Кіру →{% endif %}</button>
+    </form>{% if mode=='login' %}<p><a href="/forgot-password">Құпиясөзді ұмыттыңыз ба?</a></p>{% endif %}{% endif %}
+  </div>
+</section>{% endblock %}

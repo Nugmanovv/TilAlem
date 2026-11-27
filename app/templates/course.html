@@ -1,0 +1,33 @@
+{% extends 'base.html' %}{% block title %}{{ course.title }} — TilÁlem{% endblock %}
+{% block content %}<section class="wrap section">
+<a class="quiet" href="/courses">← Өнімдер каталогына оралу</a>
+<div class="detail-grid">
+<div>
+<span class="eyebrow">ТІЛ КУРСЫ · {{ course.language }} · {{ course.level }}</span>
+<h1 class="page-title">{{ course.title }}</h1>
+<p class="lead">{{ course.description }}</p>
+<h2>Курс бағдарламасы</h2>
+<div class="lesson-list">{% for lesson in lessons %}<div class="lesson-row">
+<span class="number">{{ '%02d'|format(loop.index) }}</span>
+<div>
+<strong>{{ lesson.title }}</strong>
+<p>Қазақша түсіндірме және бекіту тесті</p>
+</div>{% if enrolled or (user and user.role=='admin') %}<a href="/dashboard?lesson={{ lesson.id }}#learning">Ашу ↗</a>{% else %}<span class="muted">Сатып алғаннан кейін ашылады</span>{% endif %}</div>{% else %}<p>Сабақтар әзірленіп жатыр.</p>{% endfor %}</div>
+</div>
+<aside class="panel price-panel">
+<span class="eyebrow">ӨНІМ БАҒАСЫ</span>
+<strong class="price">{{ course.price|money }}</strong>
+<p>{{ course.weeks }} апта · {{ lessons|length }} бастапқы сабақ</p>
+<ul>
+<li>Қазақ тіліндегі түсіндірме</li>
+<li>Нәтижесі сақталатын тесттер</li>
+<li>Жеке кабинеттегі прогресс</li>
+</ul>
+{% if enrolled %}<a class="button" href="/dashboard#learning">Оқуды жалғастыру →</a>{% elif pending %}<p class="order-note">Тапсырысыңыз әкімшінің растауын күтуде.</p>
+<a class="button secondary" href="/dashboard#orders">Тапсырысты қарау →</a>{% elif user %}<form method="post" action="/courses/{{ course.id }}/order">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="button">Сатып алу · {{ course.price|money }}</button>
+</form>{% else %}<a class="button" href="/auth?mode=register">Тіркеліп, сатып алу ↗</a>{% endif %}<p class="caption">Оқу жобасының сатып алу үлгісі. Банк арқылы ақша алынбайды. Әкімші тапсырысты растаған соң сабақтар ашылады.</p>
+</aside>
+</div>
+</section>{% endblock %}

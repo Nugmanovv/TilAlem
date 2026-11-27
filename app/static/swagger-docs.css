@@ -1,0 +1,5 @@
+body{margin:0;background:#fafafa;font-family:Arial,sans-serif;color:#24332a}
+.docs-help{max-width:1380px;margin:0 auto;padding:22px 20px 10px;line-height:1.55}
+.docs-help h1{font-size:26px;margin:0 0 10px}.docs-help p{margin:8px 0}
+.docs-help a{color:#245840}.docs-help #api-session{font-weight:bold}
+.swagger-ui .topbar{display:none}.swagger-ui .wrapper{max-width:1420px}

@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block content %}<section class="wrap section narrow">
+<span class="eyebrow">{{ code }}</span>
+<h1 class="page-title">{{ message }}</h1>
+<div class="actions">{% if code == 401 %}<a class="button" href="/login">Тіркелгіге кіру →</a>{% endif %}<a class="button secondary" href="/">Басты бетке оралу</a>
+</div>
+</section>{% endblock %}

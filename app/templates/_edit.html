@@ -1,0 +1,47 @@
+<a href="/admin?tab=courses">← Басқару панелі</a>
+<h1 class="page-title">{% if course %}Курсты өңдеу{% else %}Жаңа курс{% endif %}</h1>
+<form class="panel" method="post" action="/admin/courses/{{ course.id if course else 0 }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Курс атауы<input name="title" value="{{ course.title if course else '' }}" required minlength="2" maxlength="120">
+</label>
+<div class="form-grid">
+<label>Тіл<input name="language" value="{{ course.language if course else '' }}" required minlength="2" maxlength="40">
+</label>
+<label>Деңгей<select name="level">{% for level in ['A1','A2','B1','B2','C1','C2'] %}<option {% if course and course.level == level %}selected{% endif %}>{{ level }}</option>{% endfor %}</select>
+</label>
+</div>
+<label>Сипаттамасы<textarea name="description" required minlength="10" maxlength="5000" rows="5">{{ course.description if course else '' }}</textarea>
+</label>
+<div class="form-grid">
+<label>Бағасы теңгемен<input type="number" name="price" min="0" max="10000000" value="{{ course.price if course else 0 }}" required>
+</label>
+<label>Ұзақтығы аптамен<input type="number" name="weeks" min="1" max="104" value="{{ course.weeks if course else 4 }}" required>
+</label>
+</div>
+<label class="option">
+<input type="checkbox" name="active" value="1" {% if not course or course.active %}checked{% endif %}>Каталогта көрсету</label>
+<button class="button">Сақтау ✓</button>
+</form>{% if course %}<h2>Сабақ қосу</h2>
+<form class="panel" method="post" action="/admin/courses/{{ course.id }}/lessons">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Сабақ атауы<input name="title" required minlength="2" maxlength="150">
+</label>
+<label>Сабақ мәтіні<textarea name="content" rows="7" required minlength="20" maxlength="20000">
+</textarea>
+</label>
+<button class="button">Сабақ қосу +</button>
+</form>
+<h2>Сабақтарға сұрақ қосу</h2>{% for lesson in lessons %}<details class="panel">
+<summary>{{ lesson.position }}. {{ lesson.title }}</summary>
+<form action="/admin/lessons/{{ lesson.id }}/questions" method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Сұрақ<input name="prompt" required minlength="5" maxlength="1000">
+</label>{% for i in range(4) %}<label>{{ i+1 }} жауап<input name="option{{ i }}" required maxlength="500">
+</label>{% endfor %}<label>Дұрыс жауап<select name="answer">{% for i in range(4) %}<option value="{{ i }}">{{ i+1 }} жауап</option>{% endfor %}</select>
+</label>
+<label>Түсіндірме<textarea name="explanation" required minlength="2" maxlength="2000">
+</textarea>
+</label>
+<button class="button">Сұрақ қосу +</button>
+</form>
+</details>{% else %}<p>Алдымен сабақ қосыңыз.</p>{% endfor %}{% endif %}

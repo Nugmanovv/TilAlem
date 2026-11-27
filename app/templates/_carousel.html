@@ -1,0 +1,29 @@
+<div class="carousel" data-carousel aria-label="Ұсынылған тіл курстары" aria-roledescription="карусель" tabindex="0">
+<div class="slides">{% for course in courses %}<article class="slide">
+<div class="slide-art art-{{ loop.index0 % 3 }}">
+<span class="pill">{{ course.language }} · {{ course.level }}</span>
+<span class="art-word">{{ {'Ағылшын':'Hello.','Түрік':'Merhaba.','Неміс':'Hallo.'}.get(course.language,'Сәлем.') }}</span>
+<span class="art-caption">Әр жаңа тіл — жаңа мүмкіндік ↗</span>
+</div>
+<div class="slide-copy">
+<span class="eyebrow">ТІЛ КУРСЫ · {{ course.weeks }} АПТА</span>
+<h3>{{ course.title }}</h3>
+<p>{{ course.description }}</p>
+<div class="slide-price">
+<strong>{{ course.price|money }}</strong>
+<a class="button" href="/courses/{{ course.id }}">Өнімді қарау ↗</a>
+</div>
+</div>
+</article>{% else %}<div class="empty">Әзірге белсенді курс жоқ.</div>{% endfor %}</div>
+<div class="carousel-controls" data-controls hidden>
+<div class="carousel-dots" data-dots>
+</div>
+<div class="carousel-buttons">
+<button type="button" class="carousel-arrow" data-prev aria-label="Алдыңғы курс">Алдыңғы</button>
+<span class="carousel-status" data-status aria-live="polite">
+</span>
+<button type="button" class="carousel-arrow" data-next aria-label="Келесі курс">Келесі</button>
+<button type="button" class="carousel-pause" data-pause>Автоауыстыруды тоқтату</button>
+</div>
+</div>
+</div>

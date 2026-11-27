@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TilÁlem — FastAPI Swagger UI</title>
+  <link rel="stylesheet" href="/static/vendor/swagger/swagger-ui.css">
+  <link rel="stylesheet" href="/static/swagger-docs.css">
+</head>
+<body>
+  <header class="docs-help">
+    <h1>TilÁlem · FastAPI зертханасы</h1>
+    <p><a href="/">Сайтқа оралу</a> · <a href="/auth">Тіркелгіге кіру</a> · <a href="/admin">Әкімші панелі</a></p>
+    <p><strong>Тексеру:</strong> әдісті ашыңыз → <b>Try it out</b> → деректерді енгізіңіз → <b>Execute</b>.
+      GET курстарды көрсетеді. POST қосады. PUT толық жаңартады. PATCH таңдалған өрісті өзгертеді.
+      DELETE өнімді мұрағаттайды, сатып алу тарихы сақталады.</p>
+    <p>Өнімді өзгерту үшін алдымен сайтқа әкімші ретінде кіріңіз немесе төмендегі
+      <b>POST /api/auth/login</b> сұрауын өз логиніңізбен орындаңыз. Сұраулар сайттың нақты дерекқорымен жұмыс істейді.</p>
+    <p id="api-session" role="status">Тіркелгі тексерілуде…</p>
+  </header>
+  <div id="swagger-ui"></div>
+  <script src="/static/vendor/swagger/swagger-ui-bundle.js" defer></script>
+  <script src="/static/swagger-init.js" defer></script>
+</body>
+</html>

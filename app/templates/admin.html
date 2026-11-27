@@ -1,0 +1,117 @@
+{% extends 'base.html' %}{% block title %}Әкімші панелі — TilÁlem{% endblock %}
+{% block content %}<section class="wrap section">
+<span class="eyebrow">ӘКІМШІ ПАНЕЛІ</span>
+<h1 class="page-title">Оқу кеңістігін басқару</h1>
+<p class="lead">Өнімдерді өңдеңіз, сатып алу тапсырыстарын растаңыз және жоба кодын қараңыз.</p>
+<p><a class="button small secondary" href="/docs">FastAPI · Swagger API</a></p>
+<div class="stats">{% for key,label in [('users','Қолданушы'),('courses','Өнім'),('orders','Тапсырыс'),('attempts','Тест әрекеті')] %}<div class="panel">
+<strong>{{ counts[key] }}</strong>
+<span>{{ label }}</span>
+</div>{% endfor %}</div>
+<nav class="tabs" aria-label="Басқару бөлімдері">{% for key,label in [('courses','Өнімдер'),('orders','Тапсырыстар'),('users','Қолданушылар'),('database','Дерекқор'),('code','Кодты көрсету')] %}<a class="{% if tab==key %}active{% endif %}" href="/admin?tab={{ key }}">{{ label }}</a>{% endfor %}</nav>
+{% if tab=='courses' %}
+{% if edit>=0 %}<div class="editor-wrap">{% if request.query_params.get('saved') %}<p class="order-note" role="status">Өзгерістер дерекқорға сақталды.</p>{% endif %}{% include '_edit.html' %}</div>{% else %}<div class="section-heading">
+<h2>Курс өнімдері</h2>
+<a class="button small" href="/admin?edit=0">Өнім қосу +</a>
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Курс</th>
+<th>Тіл</th>
+<th>Баға</th>
+<th>Күй</th>
+<th>Әрекет</th>
+</tr>
+</thead>
+<tbody>{% for item in courses %}<tr>
+<td>{{ item.title }}</td>
+<td>{{ item.language }}</td>
+<td>{{ item.price|money }}</td>
+<td>{% if item.active %}Белсенді{% else %}Мұрағатта{% endif %}</td>
+<td>
+<a href="/admin?edit={{ item.id }}">Өңдеу →</a>
+</td>
+</tr>{% endfor %}</tbody>
+</table>
+</div>{% endif %}
+{% elif tab=='orders' %}<h2>Сатып алу тапсырыстары</h2>
+<p class="caption">Растау сабақтарға қолжетімділік береді. Бұл оқу үлгісінде банк төлемі алынбайды.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>№</th>
+<th>Қолданушы</th>
+<th>Өнім</th>
+<th>Баға</th>
+<th>Мәртебе</th>
+<th>Әрекет</th>
+</tr>
+</thead>
+<tbody>{% for item in orders %}<tr>
+<td>#{{ item.id }}</td>
+<td>{{ item.name }}<br>
+<small>{{ item.username }}</small>
+</td>
+<td>{{ item.title }}</td>
+<td>{{ item.price_at_order|money }}</td>
+<td>{{ {'new':'Растауды күтуде','confirmed':'Расталды','cancelled':'Тоқтатылды'}[item.status] }}</td>
+<td>{% if item.status=='new' %}<div class="order-actions">
+<form method="post" action="/admin/orders/{{ item.id }}/confirm">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="button small">Растау ✓</button>
+</form>
+<form method="post" action="/admin/orders/{{ item.id }}/cancel">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="button small secondary">Тоқтату</button>
+</form>
+</div>{% else %}Өңделді{% endif %}</td>
+</tr>{% else %}<tr>
+<td colspan="6">Әзірге тапсырыс жоқ.</td>
+</tr>{% endfor %}</tbody>
+</table>
+</div>
+{% elif tab=='users' %}<h2>Қолданушылар</h2>
+<p class="caption">Қалпына келтіру сұрауы бар қолданушылар алдымен көрсетіледі. Тіркелгі иесін тексеріп, бір реттік сілтемені тек өзіне беріңіз.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Аты-жөні</th>
+<th>Логин</th>
+<th>Пошта</th>
+<th>Рөлі</th>
+<th>Тіркелген уақыты UTC</th>
+<th>Құпиясөзді қалпына келтіру</th>
+</tr>
+</thead>
+<tbody>{% for item in users %}<tr>
+<td>{{ item.name }}</td>
+<td>{{ item.username or '—' }}</td>
+<td>{{ item.email }}</td>
+<td>{{ item.role }}</td>
+<td>{{ item.created_at }}</td>
+<td>{% if item.requested_at %}<p class="caption">Сұрау түсті: {{ item.requested_at }} UTC</p>{% endif %}{% if item.role=='student' %}
+<form method="post" action="/admin/users/{{ item.id }}/reset-link">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="button small secondary">Қалпына келтіру сілтемесі</button>
+</form>{% else %}<span class="caption">Пошта немесе сайт иесі арқылы</span>{% endif %}</td>
+</tr>{% endfor %}</tbody>
+</table>
+</div>
+{% elif tab=='database' %}{% include '_database.html' %}
+{% elif tab=='code' %}<h2>Жобаның бастапқы коды</h2>
+<p class="caption">Осы файлдар жоба папкасында сақталады және Блокнотпен ашылады. Өзгерістерді жергілікті файлда сақтаңыз.</p>
+<form class="filters" method="get">
+<input type="hidden" name="tab" value="code">
+<label>Файл<select name="file">{% for file in files %}<option value="{{ file }}" {% if file==selected_file %}selected{% endif %}>{{ file }}</option>{% endfor %}</select>
+</label>
+<button class="button">Кодты ашу</button>
+</form>
+<div class="code-heading">{{ selected_file }}</div>
+<pre class="source-code" tabindex="0">
+<code>{{ source }}</code>
+</pre>{% endif %}
+</section>{% endblock %}

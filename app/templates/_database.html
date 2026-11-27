@@ -1,0 +1,34 @@
+<div class="database-inspector">
+<h2>Дерекқор · SQLite</h2>
+<p>Бұл бет сайт жұмыс істеп тұрған нақты дерекқорды тек оқуға арналған. Мұнда кестелердің құрылымы, байланыстары және сақталған жазбалары көрсетіледі.</p>
+<div class="panel">
+  <p><strong>Нақты файл:</strong> <code>{{ database.path }}</code></p>
+  <p><strong>Көлемі:</strong> {{ database.size }} байт · <strong>Кестелер:</strong> {{ database.tables|length }}</p>
+  <p class="caption">Құпиясөз хештері, сессия кілттері және қалпына келтіру кілттері көрсетілмейді.</p>
+</div>
+<form method="get" class="filters">
+  <input type="hidden" name="tab" value="database">
+  <label>Кестені таңдаңыз<select name="table">{% for item in database.tables %}<option value="{{ item.name }}" {% if item.name==database.table %}selected{% endif %}>{{ item.name }} — {{ item.label }} ({{ item.count }})</option>{% endfor %}</select></label>
+  <button class="button">Кестені ашу</button>
+</form>
+<h3>{{ database.table }} — {{ database.label }}</h3>
+<p>Барлығы {{ database.count }} жазба. {% if not database.service %}Бұл бетте {{ database.rows|length }} жазба көрсетілген.{% endif %}</p>
+{% if database.service %}<p class="order-note">Бұл қызметтік кесте. Қорғауда оның мақсатын, құрылымын және жазба санын көрсетіңіз. Құпия деректер ашылмайды.</p>
+{% else %}
+<div class="code-heading">Орындалған SELECT сұрауы</div>
+<pre class="source-code"><code>{{ database.query }}</code></pre>
+<div class="table-wrap"><table>
+  <thead><tr>{% for name in database.visible %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in database.rows %}<tr>{% for name in database.visible %}<td>{{ row[name] if row[name] is not none else 'NULL' }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ database.visible|length }}">Әзірге жазба жоқ. Сайтта тиісті әрекет жасалғанда жазба пайда болады.</td></tr>{% endfor %}</tbody>
+</table></div>
+<div class="actions">{% if database.offset>0 %}<a class="button small secondary" href="/admin?tab=database&amp;table={{ database.table }}&amp;offset={{ [0,database.offset-50]|max }}">Алдыңғы жазбалар</a>{% endif %}{% if database.has_next %}<a class="button small secondary" href="/admin?tab=database&amp;table={{ database.table }}&amp;offset={{ database.offset+50 }}">Келесі жазбалар</a>{% endif %}</div>
+{% endif %}
+<details class="panel" open><summary>Кестенің құрылымы · бағандар</summary>
+<div class="table-wrap"><table><thead><tr><th>Баған</th><th>Дерек түрі</th><th>Бастапқы кілт (PK)</th><th>NOT NULL</th><th>Әдепкі мән</th></tr></thead>
+<tbody>{% for column in database.columns %}<tr><td>{{ column.name }}</td><td>{{ column.type }}</td><td>{{ 'Иә' if column.pk else '—' }}</td><td>{{ 'Иә' if column.notnull or column.pk else '—' }}</td><td>{{ column.dflt_value if column.dflt_value is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>
+</details>
+<details class="panel" open><summary>Кестелердің байланыстары · сыртқы кілттер (FK)</summary>
+{% for key in database.foreign_keys %}<p><code>{{ database.table }}.{{ key['from'] }}</code> → <code>{{ key.table }}.{{ key['to'] }}</code></p>{% else %}<p>Бұл кестеде басқа кестеге сілтейтін сыртқы кілт жоқ.</p>{% endfor %}
+</details>
+<details class="panel"><summary>CREATE TABLE · SQLite схемасы</summary><pre class="source-code"><code>{{ database.schema }};</code></pre></details>
+</div>
