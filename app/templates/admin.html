@@ -23,7 +23,7 @@
 <th>Тіл</th>
 <th>Баға</th>
 <th>Күй</th>
-<th>Әрекет · өңдеу және өшіру</th>
+<th>Әрекет</th>
 </tr>
 </thead>
 <tbody>{% for item in courses %}<tr>
@@ -31,12 +31,12 @@
 <td>{{ item.language }}</td>
 <td>{{ item.price|money }}</td>
 <td>{% if item.active %}Белсенді{% else %}Мұрағатта{% endif %}</td>
-<td class="course-actions">
+<td>
 <a href="/admin?edit={{ item.id }}">Өңдеу →</a>
-{% if item.active %}<form class="course-delete-form" method="post" action="/admin/courses/{{ item.id }}/archive" onsubmit="return confirm('«{{ item.title }}» өнімін каталогтан алып тастайсыз ба? Бұрынғы тапсырыстар мен сабақтар сақталады.');">
+{% if item.active %}<form class="inline-form" method="post" action="/admin/courses/{{ item.id }}/archive" onsubmit="return confirm('«{{ item.title }}» өнімін каталогтан алып тастайсыз ба? Бұрынғы тапсырыстар мен сабақтар сақталады.');">
 <input type="hidden" name="csrf" value="{{ csrf }}">
-<button class="button danger course-delete-button" type="submit">🗑 Өнімді өшіру</button>
-</form>{% else %}<span class="caption">Мұрағатта</span>{% endif %}
+<button class="button small danger" type="submit">Өнімді өшіру</button>
+</form>{% endif %}
 </td>
 </tr>{% endfor %}</tbody>
 </table>
