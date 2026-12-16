@@ -14,7 +14,9 @@ CREATE TABLE courses(
           id INTEGER PRIMARY KEY, title TEXT NOT NULL, language TEXT NOT NULL,
           level TEXT NOT NULL, description TEXT NOT NULL,
           price INTEGER NOT NULL CHECK(price>=0), weeks INTEGER NOT NULL CHECK(weeks>0),
-          active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)));
+          active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+          hero_badge TEXT NOT NULL DEFAULT '', hero_title TEXT NOT NULL DEFAULT '',
+          hero_caption TEXT NOT NULL DEFAULT '');
 
 CREATE TABLE enrollments(
           user_id INTEGER NOT NULL REFERENCES users(id), course_id INTEGER NOT NULL REFERENCES courses(id),
