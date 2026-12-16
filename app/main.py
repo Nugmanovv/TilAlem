@@ -478,6 +478,14 @@ def course_save(request: Request, course_id: int, title: str = Form(...), langua
             course_id = c.execute('INSERT INTO courses(title,language,level,description,price,weeks,active,hero_badge,hero_title,hero_caption) VALUES(?,?,?,?,?,?,?,?,?,?)', values).lastrowid
     return RedirectResponse(f'/admin?edit={course_id}&saved=1',303)
 
+@app.post('/admin/courses/{course_id}/archive')
+def course_archive(request: Request, course_id: int):
+    require_admin(request)
+    with db() as c:
+        get_course(c, course_id, active=False)
+        c.execute('UPDATE courses SET active=0 WHERE id=?', (course_id,))
+    return RedirectResponse('/admin?tab=courses&removed=1', 303)
+
 @app.post('/admin/courses/{course_id}/lessons')
 def lesson_add(request: Request, course_id: int, title: str = Form(...), content: str = Form(...)):
     require_admin(request)
