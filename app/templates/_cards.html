@@ -1,8 +1,8 @@
 <div class="cards">{% for course in courses %}<article class="course-card">
 <div class="course-art art-{{ loop.index0 % 3 }}">
-<span class="pill">{{ course.level }} · Бастапқы деңгей</span>
-<span class="art-word">{{ {'Ағылшын':'Hello.','Түрік':'Merhaba.','Неміс':'Hallo.'}.get(course.language,'Сәлем.') }}</span>
-<span class="art-caption">Жаңа тіліңіз осы жерден басталады ↗</span>
+<span class="pill">{{ course.hero_badge or (course.level ~ ' · Бастапқы деңгей') }}</span>
+<span class="art-word">{{ course.hero_title or {'Ағылшын':'Hello.','Түрік':'Merhaba.','Неміс':'Hallo.'}.get(course.language,'Сәлем.') }}</span>
+<span class="art-caption">{{ course.hero_caption or 'Жаңа тіліңіз осы жерден басталады ↗' }}</span>
 </div>
 <div class="card-body">
 <span class="eyebrow">{{ course.language }} тілі · {{ course.weeks }} апта</span>
