@@ -49,3 +49,5 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}
 .hero-carousel .carousel-buttons{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;width:100%}
 .hero-carousel .carousel-arrow{min-width:0;padding:7px 10px}
 .hero-carousel .carousel-pause{grid-column:1/-1;justify-self:center;width:auto;padding:2px 0}
+.inline-form{display:inline-flex;margin:0 0 0 10px}.button.danger{background:#9b3428;border-color:#9b3428}.button.danger:hover{background:#78251d}
+
