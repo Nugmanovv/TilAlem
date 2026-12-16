@@ -12,6 +12,16 @@
 </div>
 <label>Сипаттамасы<textarea name="description" required minlength="10" maxlength="5000" rows="5">{{ course.description if course else '' }}</textarea>
 </label>
+<h2>Басты беттегі карточка мәтіні</h2>
+<p class="caption">Деңгей белгісін, үлкен тақырыпты және қысқа ұранды осы жерден өңдеңіз.</p>
+<div class="form-grid">
+<label>Деңгей белгісіндегі мәтін<input name="hero_badge" value="{{ course.hero_badge if course and course.hero_badge else ((course.level ~ ' · Бастапқы деңгей') if course else '') }}" maxlength="80" placeholder="A1 · Бастапқы деңгей">
+</label>
+<label>Үлкен тақырып<input name="hero_title" value="{{ course.hero_title if course and course.hero_title else ({'Ағылшын':'Hello.','Түрік':'Merhaba.','Неміс':'Hallo.'}.get(course.language,'Сәлем.') if course else '') }}" maxlength="60" placeholder="Сәлем.">
+</label>
+</div>
+<label>Қысқа ұран<input name="hero_caption" value="{{ course.hero_caption if course and course.hero_caption else ('Жаңа тіліңіз осы жерден басталады ↗' if course else '') }}" maxlength="160" placeholder="Жаңа тіліңіз осы жерден басталады ↗">
+</label>
 <div class="form-grid">
 <label>Бағасы теңгемен<input type="number" name="price" min="0" max="10000000" value="{{ course.price if course else 0 }}" required>
 </label>

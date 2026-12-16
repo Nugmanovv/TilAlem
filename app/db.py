@@ -83,6 +83,11 @@ def init_db():
             c.execute('ALTER TABLE users ADD COLUMN username TEXT COLLATE NOCASE')
         c.execute('UPDATE users SET username=email WHERE username IS NULL')
         c.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username COLLATE NOCASE)')
+        # Editable copy for the homepage course cards and carousel.
+        course_columns = {row['name'] for row in c.execute('PRAGMA table_info(courses)')}
+        for column in ('hero_badge', 'hero_title', 'hero_caption'):
+            if column not in course_columns:
+                c.execute(f"ALTER TABLE courses ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
         if c.execute('SELECT COUNT(*) FROM courses').fetchone()[0] == 0:
             from .seed import seed
             seed(c)

@@ -464,17 +464,18 @@ def course_edit_page(request: Request, course_id: int):
 @app.post('/admin/courses/{course_id}')
 def course_save(request: Request, course_id: int, title: str = Form(...), language: str = Form(...),
                 level: str = Form(...), description: str = Form(...), price: int = Form(...),
-                weeks: int = Form(...), active: int = Form(0)):
+                weeks: int = Form(...), active: int = Form(0), hero_badge: str = Form(''),
+                hero_title: str = Form(''), hero_caption: str = Form('')):
     require_admin(request)
-    if not 2<=len(title.strip())<=120 or not 2<=len(language.strip())<=40 or not 10<=len(description.strip())<=5000 or not 0<=price<=10000000 or not 1<=weeks<=104 or active not in (0,1) or level not in ('A1','A2','B1','B2','C1','C2'):
+    if not 2<=len(title.strip())<=120 or not 2<=len(language.strip())<=40 or not 10<=len(description.strip())<=5000 or not 0<=price<=10000000 or not 1<=weeks<=104 or active not in (0,1) or level not in ('A1','A2','B1','B2','C1','C2') or len(hero_badge.strip())>80 or len(hero_title.strip())>60 or len(hero_caption.strip())>160:
         raise HTTPException(400, 'Курс деректерін тексеріңіз: атауы, тілі, сипаттамасы, бағасы және ұзақтығы.')
-    values = (title.strip(),language.strip(),level,description.strip(),price,weeks,active)
+    values = (title.strip(),language.strip(),level,description.strip(),price,weeks,active,hero_badge.strip(),hero_title.strip(),hero_caption.strip())
     with db() as c:
         if course_id:
             get_course(c,course_id,False)
-            c.execute('UPDATE courses SET title=?,language=?,level=?,description=?,price=?,weeks=?,active=? WHERE id=?', values+(course_id,))
+            c.execute('UPDATE courses SET title=?,language=?,level=?,description=?,price=?,weeks=?,active=?,hero_badge=?,hero_title=?,hero_caption=? WHERE id=?', values+(course_id,))
         else:
-            course_id = c.execute('INSERT INTO courses(title,language,level,description,price,weeks,active) VALUES(?,?,?,?,?,?,?)', values).lastrowid
+            course_id = c.execute('INSERT INTO courses(title,language,level,description,price,weeks,active,hero_badge,hero_title,hero_caption) VALUES(?,?,?,?,?,?,?,?,?,?)', values).lastrowid
     return RedirectResponse(f'/admin?edit={course_id}&saved=1',303)
 
 @app.post('/admin/courses/{course_id}/lessons')
