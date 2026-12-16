@@ -1,9 +1,9 @@
 <div class="carousel" data-carousel aria-label="Ұсынылған тіл курстары" aria-roledescription="карусель" tabindex="0">
 <div class="slides">{% for course in courses %}<article class="slide">
 <div class="slide-art art-{{ loop.index0 % 3 }}">
-<span class="pill">{{ course.language }} · {{ course.level }}</span>
-<span class="art-word">{{ {'Ағылшын':'Hello.','Түрік':'Merhaba.','Неміс':'Hallo.'}.get(course.language,'Сәлем.') }}</span>
-<span class="art-caption">Әр жаңа тіл — жаңа мүмкіндік ↗</span>
+<span class="pill">{{ course.hero_badge or (course.language ~ ' · ' ~ course.level) }}</span>
+<span class="art-word">{{ course.hero_title or {'Ағылшын':'Hello.','Түрік':'Merhaba.','Неміс':'Hallo.'}.get(course.language,'Сәлем.') }}</span>
+<span class="art-caption">{{ course.hero_caption or 'Әр жаңа тіл — жаңа мүмкіндік ↗' }}</span>
 </div>
 <div class="slide-copy">
 <span class="eyebrow">ТІЛ КУРСЫ · {{ course.weeks }} АПТА</span>
