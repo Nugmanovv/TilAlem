@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>SystemQuiz — Жүйелік бағдарламалау</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5c3.8-1.5 6.7-.8 9 1.1 2.3-1.9 5.2-2.6 9-1.1v13c-3.8-1.5-6.7-.8-9 1.1-2.3-1.9-5.2-2.6-9-1.1zM12 6.6v13"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3c4 0 7 10 11 10h4m-4-4 4 4-4 4M3 17h3c1.8 0 3.3-2 4.7-4.3M13.4 9.5C14.6 7.9 15.7 7 17 7h4m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 8a8 8 0 1 0 .1 7M20 3v5h-5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" id="brand" aria-label="SystemQuiz">
+        <span class="brand-mark"><svg class="icon"><use href="#i-code"/></svg></span>
+        <span>System<span class="brand-accent">Quiz</span></span>
+      </button>
+      <nav class="navigation" aria-label="Navigation">
+        <button class="nav-link active" id="nav-quiz" aria-current="page"><svg class="icon"><use href="#i-play"/></svg><span data-i18n="quiz"></span></button>
+        <button class="nav-link" id="nav-bank"><svg class="icon"><use href="#i-book"/></svg><span data-i18n="bank"></span></button>
+      </nav>
+      <div class="languages" aria-label="Language">
+        <button data-lang="kk" aria-label="Қазақша">KZ</button>
+        <button data-lang="ru" aria-label="Русский">RU</button>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="live-dot"></span><span data-i18n="heroTag"></span></div>
+        <h1 data-i18n="heroTitle"></h1>
+        <p data-i18n="heroDescription"></p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="art-sheet back-sheet"></div>
+        <div class="art-sheet front-sheet">
+          <div class="sheet-top"><span class="sheet-dot"></span><span class="sheet-dot"></span><span class="sheet-dot"></span><span class="sheet-label">C / OS</span></div>
+          <div class="sheet-code">_&lt;/&gt;</div>
+          <div class="sheet-lines"><i></i><i></i><i></i></div>
+        </div>
+        <div class="art-badge"><svg class="icon"><use href="#i-check"/></svg></div>
+      </div>
+    </section>
+    <section id="quiz-view" class="workspace">
+      <div class="quiz-column">
+        <div id="quiz-card" class="panel quiz-panel"></div>
+      </div>
+      <aside class="sidebar">
+        <section class="panel settings">
+          <div class="panel-heading"><span class="heading-icon"><svg class="icon"><use href="#i-sliders"/></svg></span><h2 data-i18n="settings"></h2></div>
+          <label class="field-label" for="mode" data-i18n="mode"></label>
+          <select id="mode"><option value="practice" data-i18n="practice"></option><option value="exam" data-i18n="exam"></option></select>
+          <label class="field-label" for="count" data-i18n="count"></label>
+          <select id="count"><option value="10">10</option><option value="20" selected>20</option><option value="40">40</option><option value="400" data-i18n="all400"></option></select>
+          <label class="toggle-row" for="shuffle"><span><svg class="icon"><use href="#i-shuffle"/></svg><span data-i18n="shuffle"></span></span><input type="checkbox" id="shuffle"><span class="switch"></span></label>
+          <button class="primary full" id="start-session"><svg class="icon"><use href="#i-refresh"/></svg><span data-i18n="newSession"></span></button>
+        </section>
+        <section class="panel info-panel">
+          <div class="panel-heading"><span class="heading-icon soft"><svg class="icon"><use href="#i-target"/></svg></span><h2 data-i18n="bankTitle"></h2></div>
+          <div class="bank-stat"><strong>400</strong><span data-i18n="questions"></span></div>
+          <button class="text-button" id="open-bank"><span data-i18n="openBank"></span><svg class="icon"><use href="#i-arrow"/></svg></button>
+        </section>
+      </aside>
+    </section>
+    <section id="bank-view" class="panel bank-panel" hidden>
+      <div class="bank-heading"><div><div class="section-kicker" data-i18n="bankKicker"></div><h2 data-i18n="bankTitle"></h2></div><span class="count-pill" id="bank-count"></span></div>
+      <label class="search-box"><svg class="icon"><use href="#i-search"/></svg><input id="search" type="search" autocomplete="off"></label>
+      <div id="bank-list"></div>
+      <div id="pagination" class="pagination"></div>
+    </section>
+    <footer class="footer"><span>SystemQuiz</span><span data-i18n="footer"></span></footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
