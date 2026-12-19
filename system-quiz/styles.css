@@ -174,6 +174,12 @@ select { min-height: 41px; padding: 7px 10px; font-size: 14px; }
 .review-item p { margin: 3px 0; font-size: 14px; }
 .review-item .right { color: var(--green); }
 .review-item .wrong { color: var(--red); }
+.error-work { margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.error-work h3 { font-size: 20px; margin: 0 0 5px; letter-spacing: -.025em; }
+.error-work > p { margin: 4px 0 12px; }
+.error-list { margin-top: 15px; }
+.error-list .review-item:last-child { padding-bottom: 0; }
+.review-item h4 { font-size: 15px; margin: 5px 0; }
 .footer { display: flex; justify-content: space-between; gap: 10px; padding: 22px 3px 4px; font-size: 12px; color: var(--muted); }
 .footer span:first-child { font-weight: 750; }
 @media (min-width: 1050px) { .hero-copy { max-width: calc(100% - 245px); } }
