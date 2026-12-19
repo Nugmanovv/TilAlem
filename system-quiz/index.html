@@ -11,6 +11,7 @@
   <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5c3.8-1.5 6.7-.8 9 1.1 2.3-1.9 5.2-2.6 9-1.1v13c-3.8-1.5-6.7-.8-9 1.1-2.3-1.9-5.2-2.6-9-1.1zM12 6.6v13"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
@@ -29,6 +30,7 @@
       </button>
       <nav class="navigation" aria-label="Navigation">
         <button class="nav-link active" id="nav-quiz" aria-current="page"><svg class="icon"><use href="#i-play"/></svg><span data-i18n="quiz"></span></button>
+        <button class="nav-link" id="nav-blocks"><svg class="icon"><use href="#i-grid"/></svg><span data-i18n="blocks"></span></button>
         <button class="nav-link" id="nav-bank"><svg class="icon"><use href="#i-book"/></svg><span data-i18n="bank"></span></button>
       </nav>
       <div class="languages" aria-label="Language">
@@ -65,21 +67,31 @@
           <div class="panel-heading"><span class="heading-icon"><svg class="icon"><use href="#i-sliders"/></svg></span><h2 data-i18n="settings"></h2></div>
           <label class="field-label" for="mode" data-i18n="mode"></label>
           <select id="mode"><option value="practice" data-i18n="practice"></option><option value="exam" data-i18n="exam"></option></select>
-          <label class="field-label" for="count" data-i18n="count"></label>
-          <select id="count"><option value="10">10</option><option value="20" selected>20</option><option value="40">40</option><option value="400" data-i18n="all400"></option></select>
+          <label class="field-label" for="block" data-i18n="blockLabel"></label>
+          <select id="block"></select>
           <label class="toggle-row" for="shuffle"><span><svg class="icon"><use href="#i-shuffle"/></svg><span data-i18n="shuffle"></span></span><input type="checkbox" id="shuffle"><span class="switch"></span></label>
           <button class="primary full" id="start-session"><svg class="icon"><use href="#i-refresh"/></svg><span data-i18n="newSession"></span></button>
         </section>
         <section class="panel info-panel">
           <div class="panel-heading"><span class="heading-icon soft"><svg class="icon"><use href="#i-target"/></svg></span><h2 data-i18n="bankTitle"></h2></div>
-          <div class="bank-stat"><strong>400</strong><span data-i18n="questions"></span></div>
+          <div class="bank-stat"><strong>14</strong><span data-i18n="blockUnits"></span></div>
+          <button class="text-button" id="open-blocks"><span data-i18n="openBlocks"></span><svg class="icon"><use href="#i-arrow"/></svg></button>
+          <div class="info-divider"></div>
           <button class="text-button" id="open-bank"><span data-i18n="openBank"></span><svg class="icon"><use href="#i-arrow"/></svg></button>
         </section>
       </aside>
     </section>
+    <section id="blocks-view" class="panel bank-panel" hidden>
+      <div class="bank-heading"><div><div class="section-kicker" data-i18n="blockKicker"></div><h2 data-i18n="blocks"></h2></div><span class="count-pill" data-i18n="blockTotal"></span></div>
+      <p class="blocks-description" data-i18n="blockDescription"></p>
+      <div id="blocks-list" class="blocks-grid"></div>
+    </section>
     <section id="bank-view" class="panel bank-panel" hidden>
       <div class="bank-heading"><div><div class="section-kicker" data-i18n="bankKicker"></div><h2 data-i18n="bankTitle"></h2></div><span class="count-pill" id="bank-count"></span></div>
-      <label class="search-box"><svg class="icon"><use href="#i-search"/></svg><input id="search" type="search" autocomplete="off"></label>
+      <div class="bank-filters">
+        <label class="search-box"><svg class="icon"><use href="#i-search"/></svg><input id="search" type="search" autocomplete="off"></label>
+        <select id="bank-block"></select>
+      </div>
       <div id="bank-list"></div>
       <div id="pagination" class="pagination"></div>
     </section>
