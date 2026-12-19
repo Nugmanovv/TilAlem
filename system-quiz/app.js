@@ -1,10 +1,15 @@
 const labels = {
   kk: {
-    quiz: "Тест", bank: "Сұрақтар банкі", heroTag: "Оқу платформасы",
+    quiz: "Тест", blocks: "Блоктар", bank: "Сұрақтар банкі", heroTag: "Оқу платформасы",
     heroTitle: "Жүйелік бағдарламалау",
     heroDescription: "400 сұрақтан тұратын жинақпен біліміңізді тексеріңіз. Жаттығу жасаңыз немесе емтихан режимін таңдаңыз.",
     settings: "Сеанс баптаулары", mode: "Режим", practice: "Жаттығу", exam: "Емтихан",
-    count: "Сұрақ саны", all400: "Барлығы · 400", shuffle: "Аралас рет", newSession: "Жаңа сеанс",
+    blockLabel: "Сұрақтар блогы", blockUnits: "блок", openBlocks: "Блокты таңдау",
+    blockKicker: "Жеке тесттер", blockTotal: "14 блок · 400 сұрақ",
+    blockDescription: "Алғашқы 13 блокта 30 сұрақтан, соңғы блокта 10 сұрақ бар. Әр блоктың нәтижесі бөлек сақталады.",
+    block: "Блок", allBlocks: "Барлық блоктар", blockFilter: "Блок бойынша сүзу",
+    notStarted: "Басталмаған", inProgress: "Жалғастыру", completed: "Аяқталды",
+    nextBlock: "Келесі блок", shuffle: "Аралас рет", newSession: "Жаңа сеанс",
     bankTitle: "Сұрақтар банкі", questions: "сұрақ", openBank: "Банкті ашу",
     bankKicker: "Толық жинақ", search: "Нөмір, сұрақ немесе жауап бойынша іздеу",
     footer: "Жүйелік бағдарламалау · Оқу тесті",
@@ -20,11 +25,16 @@ const labels = {
     allAnswers: "Барлық жауап", progress: "Орындалғаны", selected: "Таңдалды"
   },
   ru: {
-    quiz: "Тест", bank: "Банк вопросов", heroTag: "Учебная платформа",
+    quiz: "Тест", blocks: "Блоки", bank: "Банк вопросов", heroTag: "Учебная платформа",
     heroTitle: "Системное программирование",
     heroDescription: "Проверьте знания по 400 вопросам. Выберите тренировку или пройдите тест в режиме экзамена.",
     settings: "Настройки сеанса", mode: "Режим", practice: "Тренировка", exam: "Экзамен",
-    count: "Количество вопросов", all400: "Все · 400", shuffle: "Случайный порядок", newSession: "Новый сеанс",
+    blockLabel: "Блок вопросов", blockUnits: "блоков", openBlocks: "Выбрать блок",
+    blockKicker: "Отдельные тесты", blockTotal: "14 блоков · 400 вопросов",
+    blockDescription: "В первых 13 блоках по 30 вопросов, в последнем — 10. Результаты каждого блока сохраняются отдельно.",
+    block: "Блок", allBlocks: "Все блоки", blockFilter: "Фильтр по блоку",
+    notStarted: "Не начат", inProgress: "Продолжить", completed: "Завершён",
+    nextBlock: "Следующий блок", shuffle: "Случайный порядок", newSession: "Новый сеанс",
     bankTitle: "Банк вопросов", questions: "вопросов", openBank: "Открыть банк",
     bankKicker: "Полная коллекция", search: "Поиск по номеру, вопросу или ответу",
     footer: "Системное программирование · Учебный тест",
@@ -42,14 +52,19 @@ const labels = {
 };
 const $ = id => document.getElementById(id);
 const letters = "ABCDE";
-const storageKey = "systemquiz-session-v1";
+const storageKey = "systemquiz-blocks-v2";
+const legacyKey = "systemquiz-session-v1";
+const blockSize = 30;
+const blockTotal = 14;
 let language = "kk";
 let questions = [];
 let byId = new Map();
 let session = null;
+let savedBlocks = {};
+let activeKey = null;
 let view = "quiz";
 let bankPage = 0;
-const pageSize = 12;
+const pageSize = 30;
 const t = key => labels[language][key] || key;
 function questionCount(n) {
   if (language === "kk") return n + " сұрақ";
@@ -57,6 +72,34 @@ function questionCount(n) {
   const word = lastTwo >= 11 && lastTwo <= 14 ? "вопросов" :
     last === 1 ? "вопрос" : last >= 2 && last <= 4 ? "вопроса" : "вопросов";
   return n + " " + word;
+}
+const blockFor = id => Math.ceil(id / blockSize);
+const blockStart = block => (block - 1) * blockSize + 1;
+const blockEnd = block => Math.min(block * blockSize, 400);
+const blockIds = block => Array.from({length:blockEnd(block) - blockStart(block) + 1}, (_, i) => blockStart(block) + i);
+const blockKey = (block, mode) => block + ":" + mode;
+function blockLabel(block) {
+  const name = language === "kk" ? block + "-блок" : t("block") + " " + block;
+  return name + " · " + blockStart(block) + "–" + blockEnd(block);
+}
+function populateBlockSelectors() {
+  const selected = $("block").value || "1";
+  const filter = $("bank-block").value || "0";
+  $("block").replaceChildren();
+  $("bank-block").replaceChildren();
+  const all = element("option", "", t("allBlocks"));
+  all.value = "0";
+  $("bank-block").append(all);
+  for (let block = 1; block <= blockTotal; block++) {
+    for (const select of [$("block"), $("bank-block")]) {
+      const option = element("option", "", blockLabel(block));
+      option.value = String(block);
+      select.append(option);
+    }
+  }
+  $("block").value = selected;
+  $("bank-block").value = filter;
+  $("bank-block").setAttribute("aria-label", t("blockFilter"));
 }
 
 function readSaved(key) {
@@ -99,6 +142,7 @@ function applyLanguage() {
   });
   $("search").placeholder = t("search");
   $("search").setAttribute("aria-label", t("search"));
+  populateBlockSelectors();
 }
 function shuffle(items) {
   const result = items.slice();
@@ -109,49 +153,143 @@ function shuffle(items) {
   return result;
 }
 function config() {
-  return { mode: $("mode").value, count: Number($("count").value), shuffle: $("shuffle").checked };
+  return { mode: $("mode").value === "exam" ? "exam" : "practice",
+    block: Number($("block").value) || 1, shuffle: $("shuffle").checked };
 }
 function setConfig(config) {
   $("mode").value = config.mode === "exam" ? "exam" : "practice";
-  $("count").value = [10,20,40,400].includes(config.count) ? String(config.count) : "20";
+  $("block").value = String(config.block >= 1 && config.block <= blockTotal ? config.block : 1);
   $("shuffle").checked = Boolean(config.shuffle);
 }
-function persist() { if (session) save(storageKey, session); }
+function persist() {
+  if (!session || !activeKey) return;
+  session.updatedAt = Date.now();
+  savedBlocks[activeKey] = session;
+  save(storageKey, {sessions:savedBlocks, activeKey});
+}
 function validSession(s) {
-  return s && ["practice","exam"].includes(s.mode) && Array.isArray(s.order) &&
+  return s && Number.isInteger(s.block) && s.block >= 1 && s.block <= blockTotal &&
+    ["practice","exam"].includes(s.mode) && Array.isArray(s.order) &&
     s.order.length > 0 && new Set(s.order).size === s.order.length &&
-    s.order.every(id => byId.has(id)) && s.answers && typeof s.answers === "object" &&
+    s.order.every(id => byId.has(id) && blockFor(id) === s.block) &&
+    s.answers && typeof s.answers === "object" &&
     Number.isInteger(s.pos) && s.pos >= 0 && s.pos < s.order.length;
 }
 function startSession(options = {}) {
-  const settings = options.config || config();
-  let order = questions.map(q => q.id);
+  const chosen = options.config || config();
+  const block = options.from ? blockFor(options.from) : chosen.block;
+  const settings = {mode:chosen.mode === "exam" ? "exam" : "practice",
+    block:block >= 1 && block <= blockTotal ? block : 1, shuffle:Boolean(chosen.shuffle)};
+  let order = blockIds(settings.block);
   if (options.ids) {
-    order = options.ids.slice();
+    order = options.ids.filter(id => byId.has(id) && blockFor(id) === settings.block);
+    if (!order.length) return;
   } else if (options.from) {
     const at = order.indexOf(options.from);
-    order = order.slice(at).concat(order.slice(0, at)).slice(0, settings.count);
+    if (at > 0) order = order.slice(at).concat(order.slice(0, at));
   } else {
     if (settings.shuffle) order = shuffle(order);
-    order = order.slice(0, settings.count);
   }
-  session = { mode: settings.mode, config: settings, order, answers: {}, pos: 0, done: false };
+  activeKey = options.retry ? "retry:" + settings.block : blockKey(settings.block, settings.mode);
+  session = { block:settings.block, mode:settings.mode, config:settings, order, answers:{}, pos:0, done:false };
   setConfig(settings);
   persist();
   showView("quiz");
   renderQuiz();
 }
+function openBlock(block, preferredMode) {
+  if (!Number.isInteger(block) || block < 1 || block > blockTotal) return;
+  const candidates = ["practice","exam"].map(mode => savedBlocks[blockKey(block, mode)])
+    .filter(validSession).sort((a,b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const mode = preferredMode || (candidates[0] && candidates[0].mode) || config().mode;
+  const key = blockKey(block, mode);
+  if (validSession(savedBlocks[key])) {
+    activeKey = key;
+    session = savedBlocks[key];
+    setConfig(session.config || {block, mode, shuffle:false});
+    persist();
+    showView("quiz");
+    renderQuiz();
+  } else startSession({config:{block, mode, shuffle:config().shuffle}});
+}
+function restoreBlocks() {
+  const saved = readSaved(storageKey);
+  if (saved && saved.sessions && typeof saved.sessions === "object") {
+    for (const [key, value] of Object.entries(saved.sessions)) {
+      if (validSession(value)) savedBlocks[key] = value;
+    }
+    if (validSession(savedBlocks[saved.activeKey])) {
+      activeKey = saved.activeKey;
+      session = savedBlocks[activeKey];
+      return true;
+    }
+  }
+  const legacy = readSaved(legacyKey);
+  if (!legacy || !["practice","exam"].includes(legacy.mode) || !Array.isArray(legacy.order) ||
+      !legacy.answers || !byId.has(legacy.order[legacy.pos])) return false;
+  const currentBlock = blockFor(legacy.order[legacy.pos]);
+  for (let block = 1; block <= blockTotal; block++) {
+    const order = blockIds(block);
+    const answers = {};
+    for (const id of order) {
+      const value = legacy.answers[id];
+      if (Number.isInteger(value) && value >= 0 && value < 5) answers[id] = value;
+    }
+    if (!Object.keys(answers).length && block !== currentBlock) continue;
+    const firstOpen = order.findIndex(id => answers[id] === undefined);
+    savedBlocks[blockKey(block, legacy.mode)] = {
+      block, mode:legacy.mode, config:{block, mode:legacy.mode, shuffle:false}, order, answers,
+      pos:firstOpen < 0 ? order.length - 1 : firstOpen, done:firstOpen < 0, updatedAt:0
+    };
+  }
+  activeKey = blockKey(currentBlock, legacy.mode);
+  session = savedBlocks[activeKey];
+  persist();
+  return true;
+}
+function renderBlocks() {
+  const list = $("blocks-list");
+  list.replaceChildren();
+  for (let block = 1; block <= blockTotal; block++) {
+    const candidates = ["practice","exam"].map(mode => savedBlocks[blockKey(block, mode)])
+      .filter(validSession).sort((a,b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const saved = candidates[0];
+    const total = blockEnd(block) - blockStart(block) + 1;
+    const answered = saved ? saved.order.filter(id => Number.isInteger(saved.answers[id])).length : 0;
+    const complete = Boolean(saved && saved.done);
+    const card = action("", "block-card", () => {
+      openBlock(block);
+      $("quiz-card").scrollIntoView({block:"start"});
+    });
+    const top = element("span", "block-card-top");
+    const badge = element("span", "block-icon");
+    badge.append(icon(complete ? "check" : "grid"));
+    top.append(badge, element("span", "block-status",
+      complete ? t("completed") : answered ? t("inProgress") : t("notStarted")));
+    card.append(top, element("strong", "block-name", t("block") + " " + block),
+      element("span", "block-range", blockStart(block) + "–" + blockEnd(block) + " · " + questionCount(total)));
+    const track = element("span", "block-track");
+    const fill = element("span", "block-fill");
+    fill.style.width = (answered / total * 100) + "%";
+    track.append(fill);
+    card.append(track, element("span", "block-progress", answered + " / " + total));
+    if (session && session.block === block) card.classList.add("current");
+    list.append(card);
+  }
+}
 function showView(next) {
   view = next;
   $("quiz-view").hidden = next !== "quiz";
+  $("blocks-view").hidden = next !== "blocks";
   $("bank-view").hidden = next !== "bank";
-  for (const name of ["quiz","bank"]) {
+  for (const name of ["quiz","blocks","bank"]) {
     const button = $("nav-" + name);
     button.classList.toggle("active", name === next);
     if (name === next) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
   if (next === "bank") renderBank();
+  if (next === "blocks") renderBlocks();
 }
 function answerOf(id) {
   const value = session.answers[id];
@@ -215,7 +353,7 @@ function renderQuiz() {
   const fill = element("div", "progress-fill");
   fill.style.width = (completed / session.order.length * 100) + "%";
   track.append(fill);
-  card.append(meta, track, element("div", "question-number", t("question") + " № " + id),
+  card.append(meta, track, element("div", "question-number", t("block") + " " + session.block + " · " + t("question") + " № " + id),
     element("h2", "question-title", q.text));
   const options = element("div", "options");
   options.setAttribute("role", "group");
@@ -264,10 +402,11 @@ function renderResult(card) {
     element("h2", "", t("score") + " · " + right.length + " / " + total));
   const actions = element("div", "quiz-actions");
   const retry = action(t("retry"), "primary", () => startSession({
-    ids: wrong, config: {mode:"practice", count:wrong.length, shuffle:false}
+    ids:wrong, retry:true, config:{mode:"practice", block:session.block, shuffle:false}
   }), "refresh");
   if (!wrong.length) retry.hidden = true;
-  actions.append(retry, action(t("restart"), "secondary", () => startSession(), "arrow"));
+  actions.append(retry, action(t("restart"), "secondary", () => startSession({config:session.config}), "refresh"));
+  if (session.block < blockTotal) actions.append(action(t("nextBlock"), "secondary", () => openBlock(session.block + 1), "arrow"));
   result.append(actions);
   const details = element("details", "review-list");
   const summary = element("summary", "text-button", t("allAnswers"));
@@ -288,8 +427,10 @@ function renderBank() {
   if (!questions.length) return;
   const query = $("search").value.trim().toLocaleLowerCase();
   const number = query.match(/^#?\s*(\d+)$/);
-  const matches = questions.filter(q => !query || (number ? q.id === Number(number[1]) :
-    [q.text, ...q.options.map(o => o.text)].some(s => s.toLocaleLowerCase().includes(query))));
+  const filter = Number($("bank-block").value) || 0;
+  const matches = questions.filter(q => (!filter || blockFor(q.id) === filter) &&
+    (!query || (number ? q.id === Number(number[1]) :
+    [q.text, ...q.options.map(o => o.text)].some(s => s.toLocaleLowerCase().includes(query)))));
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   bankPage = Math.min(bankPage, pages - 1);
   $("bank-count").textContent = questionCount(matches.length);
@@ -306,9 +447,11 @@ function renderBank() {
         letters[i] + ") " + option.text + (i === q.answer ? " · " + t("rightAnswer") : "")));
     });
     const start = action(t("practiceHere"), "text-button", () => {
-      if (session && !session.done && session.order.some(id => answerOf(id) !== null) &&
+      const block = blockFor(q.id);
+      const existing = savedBlocks[blockKey(block, "practice")];
+      if (existing && Object.keys(existing.answers).length &&
           !window.confirm(t("resetConfirm"))) return;
-      startSession({from:q.id, config:{mode:"practice", count:Number($("count").value), shuffle:false}});
+      startSession({from:q.id, config:{mode:"practice", block, shuffle:false}});
       $("quiz-card").scrollIntoView({block:"start"});
     }, "arrow");
     row.append(details, start);
@@ -330,15 +473,25 @@ document.querySelectorAll("[data-lang]").forEach(button => button.addEventListen
   applyLanguage();
   renderQuiz();
   if (view === "bank") renderBank();
+  if (view === "blocks") renderBlocks();
 }));
 $("brand").addEventListener("click", () => showView("quiz"));
 $("nav-quiz").addEventListener("click", () => showView("quiz"));
+$("nav-blocks").addEventListener("click", () => showView("blocks"));
+$("open-blocks").addEventListener("click", () => showView("blocks"));
 for (const id of ["nav-bank", "open-bank"]) $(id).addEventListener("click", () => showView("bank"));
 $("search").addEventListener("input", () => { bankPage = 0; renderBank(); });
+$("bank-block").addEventListener("change", () => { bankPage = 0; renderBank(); });
+$("block").addEventListener("change", () => {
+  const settings = config();
+  openBlock(settings.block, settings.mode);
+});
 $("start-session").addEventListener("click", () => {
-  if (session && !session.done && session.order.some(id => answerOf(id) !== null) &&
+  const settings = config();
+  const existing = savedBlocks[blockKey(settings.block, settings.mode)];
+  if (existing && Object.keys(existing.answers).length &&
       !window.confirm(t("resetConfirm"))) return;
-  startSession();
+  startSession({config:settings});
   $("quiz-card").scrollIntoView({block:"start"});
 });
 document.addEventListener("keydown", event => {
@@ -357,12 +510,11 @@ async function init() {
     questions = await response.json();
     if (!Array.isArray(questions) || questions.length !== 400) throw new Error("data");
     byId = new Map(questions.map(q => [q.id, q]));
-    const saved = readSaved(storageKey);
-    if (validSession(saved)) {
-      session = saved;
-      if (saved.config) setConfig(saved.config);
+    if (restoreBlocks()) {
+      setConfig(session.config || {block:session.block, mode:session.mode, shuffle:false});
+      persist();
       renderQuiz();
-    } else startSession();
+    } else startSession({config:{block:1, mode:"practice", shuffle:false}});
   } catch {
     const card = $("quiz-card");
     card.replaceChildren(element("p", "feedback bad", t("loadError")),
