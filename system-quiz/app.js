@@ -160,16 +160,19 @@ function answerOf(id) {
 function selectAnswer(index) {
   if (!session || session.done || view !== "quiz") return;
   const id = session.order[session.pos];
-  if (session.mode === "practice" && answerOf(id) !== null) return;
+  if (answerOf(id) !== null || !Number.isInteger(index) || index < 0 || index > 4) return;
   session.answers[id] = index;
   persist();
   renderQuiz();
   const selected = $("option-" + index);
   if (selected) selected.focus({preventScroll: true});
-  if (session.mode === "practice") {
-    const right = byId.get(id).answer;
-    announce(index === right ? t("correct") : t("incorrect") + ". " + t("rightAnswer") + " " + letters[right]);
-  } else announce(t("selected") + " " + letters[index]);
+  const q = byId.get(id);
+  const right = q.answer;
+  const rightText = letters[right] + ") " + q.options[right].text;
+  announce(index === right ? t("correct") + " · " + rightText :
+    t("incorrect") + ". " + t("rightAnswer") + " — " + rightText);
+  const feedback = $("answer-feedback");
+  if (feedback) feedback.scrollIntoView({block:"nearest"});
 }
 function move(delta) {
   if (!session || session.done) return;
@@ -198,7 +201,7 @@ function renderQuiz() {
   const id = session.order[session.pos];
   const q = byId.get(id);
   const answer = answerOf(id);
-  const revealed = session.mode === "practice" && answer !== null;
+  const revealed = answer !== null;
   const meta = element("div", "quiz-meta");
   meta.append(element("span", "chip", t(session.mode)),
     element("span", "progress-label", (session.pos + 1) + " / " + session.order.length));
@@ -232,13 +235,17 @@ function renderQuiz() {
     if (revealed && index === q.answer) button.append(icon("check"));
     button.addEventListener("click", () => selectAnswer(index));
     options.append(button);
+    if (revealed && index === answer) {
+      const good = answer === q.answer;
+      const rightText = letters[q.answer] + ") " + q.options[q.answer].text;
+      const message = good ? t("correct") + " · " + rightText :
+        t("incorrect") + " · " + t("rightAnswer") + " — " + rightText;
+      const feedback = element("div", "feedback " + (good ? "good" : "bad"), message);
+      feedback.id = "answer-feedback";
+      options.append(feedback);
+    }
   });
   card.append(options);
-  if (revealed) {
-    const good = answer === q.answer;
-    const message = good ? t("correct") : t("incorrect") + " · " + t("rightAnswer") + " — " + letters[q.answer];
-    card.append(element("div", "feedback " + (good ? "good" : "bad"), message));
-  }
   const actions = element("div", "quiz-actions");
   const prev = action(t("previous"), "secondary", () => move(-1), "back");
   prev.disabled = session.pos === 0;
