@@ -18,6 +18,9 @@ const labels = {
     choose: "Бір жауапты таңдаңыз", shortcut: "Жылдам таңдау · 1–5",
     result: "Сеанс аяқталды", score: "Дұрыс жауаптар", review: "Жауаптарды қарау",
     retry: "Қателерді қайталау", restart: "Жаңа тест", yourAnswer: "Сіздің жауабыңыз",
+    errorWork: "Қателермен жұмыс", errorDescription: "Қате жауап берген сұрақтарды қайта орындаңыз.",
+    noMistakes: "Қате жауап жоқ. Барлық жауап дұрыс.", retryContinue: "Қателермен жұмысты жалғастыру",
+    retryAgain: "Қалған қателерді қайталау", retryResult: "Қателермен жұмыс нәтижесі", backToResult: "Блок нәтижесіне оралу",
     noAnswer: "Жауап берілмеді", showOptions: "Нұсқалар мен жауап",
     practiceHere: "Осы жерден бастау", noResults: "Сұрауға сәйкес сұрақ табылмады.",
     page: "Бет", loadError: "Сұрақтар жүктелмеді. Бетті қайта ашып көріңіз.",
@@ -43,6 +46,9 @@ const labels = {
     choose: "Выберите один ответ", shortcut: "Быстрый выбор · 1–5",
     result: "Сеанс завершён", score: "Правильные ответы", review: "Посмотреть ответы",
     retry: "Повторить ошибки", restart: "Новый тест", yourAnswer: "Ваш ответ",
+    errorWork: "Работа над ошибками", errorDescription: "Повторите вопросы, в которых вы ошиблись.",
+    noMistakes: "Ошибок нет. Все ответы верны.", retryContinue: "Продолжить работу над ошибками",
+    retryAgain: "Повторить оставшиеся ошибки", retryResult: "Результат работы над ошибками", backToResult: "К результатам блока",
     noAnswer: "Без ответа", showOptions: "Варианты и ответ",
     practiceHere: "Начать с этого вопроса", noResults: "По вашему запросу ничего не найдено.",
     page: "Страница", loadError: "Не удалось загрузить вопросы. Попробуйте обновить страницу.",
@@ -192,6 +198,7 @@ function startSession(options = {}) {
   }
   activeKey = options.retry ? "retry:" + settings.block : blockKey(settings.block, settings.mode);
   session = { block:settings.block, mode:settings.mode, config:settings, order, answers:{}, pos:0, done:false };
+  if (options.retry) session.parentKey = options.parentKey || null;
   setConfig(settings);
   persist();
   showView("quiz");
@@ -341,7 +348,7 @@ function renderQuiz() {
   const answer = answerOf(id);
   const revealed = answer !== null;
   const meta = element("div", "quiz-meta");
-  meta.append(element("span", "chip", t(session.mode)),
+  meta.append(element("span", "chip", t(activeKey && activeKey.startsWith("retry:") ? "errorWork" : session.mode)),
     element("span", "progress-label", (session.pos + 1) + " / " + session.order.length));
   const track = element("div", "progress-track");
   track.setAttribute("role", "progressbar");
@@ -392,21 +399,81 @@ function renderQuiz() {
   actions.append(prev, element("span", "shortcut", t("shortcut")), next);
   card.append(actions);
 }
+function resultParentKey() {
+  if (!activeKey || !activeKey.startsWith("retry:")) return activeKey;
+  if (validSession(savedBlocks[session.parentKey])) return session.parentKey;
+  return ["practice", "exam"].map(mode => blockKey(session.block, mode))
+    .filter(key => validSession(savedBlocks[key]))
+    .sort((a,b) => (savedBlocks[b].updatedAt || 0) - (savedBlocks[a].updatedAt || 0))[0] || null;
+}
+function openMistakes(wrong) {
+  if (!wrong.length || !session) return;
+  const parentKey = resultParentKey();
+  const retryKey = "retry:" + session.block;
+  const saved = savedBlocks[retryKey];
+  if (validSession(saved) && !saved.done && saved.parentKey === parentKey &&
+      saved.order.length === wrong.length && saved.order.every((id,i) => id === wrong[i])) {
+    activeKey = retryKey;
+    session = saved;
+    setConfig(session.config);
+    persist();
+    showView("quiz");
+    renderQuiz();
+    return;
+  }
+  startSession({ids:wrong, retry:true, parentKey, config:{mode:"practice", block:session.block, shuffle:false}});
+}
+function canResumeMistakes(wrong) {
+  const saved = savedBlocks["retry:" + session.block];
+  return validSession(saved) && !saved.done && saved.parentKey === resultParentKey() &&
+    saved.order.length === wrong.length && saved.order.every((id,i) => id === wrong[i]);
+}
+function returnToBlockResult() {
+  const key = resultParentKey();
+  if (key && validSession(savedBlocks[key])) {
+    activeKey = key;
+    session = savedBlocks[key];
+    setConfig(session.config);
+    persist();
+    showView("quiz");
+    renderQuiz();
+  } else if (session) openBlock(session.block);
+}
 function renderResult(card) {
   const total = session.order.length;
   const right = session.order.filter(id => answerOf(id) === byId.get(id).answer);
   const wrong = session.order.filter(id => answerOf(id) !== byId.get(id).answer);
   const result = element("div", "result");
-  result.append(element("div", "section-kicker", t("result")),
+  const isRetry = Boolean(activeKey && activeKey.startsWith("retry:"));
+  result.append(element("div", "section-kicker", t(isRetry ? "retryResult" : "result")),
     element("div", "result-score", Math.round(right.length / total * 100) + "%"),
     element("h2", "", t("score") + " · " + right.length + " / " + total));
+  const errors = element("section", "error-work");
+  errors.append(element("h3", "", t("errorWork")));
+  if (wrong.length) {
+    errors.append(element("p", "", t("errorDescription")),
+      action(t(canResumeMistakes(wrong) ? "retryContinue" : isRetry ? "retryAgain" : "retry"),
+        "primary", () => openMistakes(wrong), "refresh"));
+    const list = element("div", "error-list");
+    for (const id of wrong) {
+      const q = byId.get(id);
+      const chosen = answerOf(id);
+      const row = element("article", "review-item");
+      row.append(element("div", "question-number", t("question") + " № " + id),
+        element("h4", "", q.text),
+        element("p", "wrong", t("yourAnswer") + " — " + (chosen === null ? t("noAnswer") : letters[chosen] + ") " + q.options[chosen].text)),
+        element("p", "right", t("rightAnswer") + " — " + letters[q.answer] + ") " + q.options[q.answer].text));
+      list.append(row);
+    }
+    errors.append(list);
+  } else errors.append(element("p", "", t("noMistakes")));
+  result.append(errors);
   const actions = element("div", "quiz-actions");
-  const retry = action(t("retry"), "primary", () => startSession({
-    ids:wrong, retry:true, config:{mode:"practice", block:session.block, shuffle:false}
-  }), "refresh");
-  if (!wrong.length) retry.hidden = true;
-  actions.append(retry, action(t("restart"), "secondary", () => startSession({config:session.config}), "refresh"));
-  if (session.block < blockTotal) actions.append(action(t("nextBlock"), "secondary", () => openBlock(session.block + 1), "arrow"));
+  if (isRetry) actions.append(action(t("backToResult"), "secondary", returnToBlockResult, "back"));
+  else {
+    actions.append(action(t("restart"), "secondary", () => startSession({config:session.config}), "refresh"));
+    if (session.block < blockTotal) actions.append(action(t("nextBlock"), "secondary", () => openBlock(session.block + 1), "arrow"));
+  }
   result.append(actions);
   const details = element("details", "review-list");
   const summary = element("summary", "text-button", t("allAnswers"));
