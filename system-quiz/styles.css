@@ -96,6 +96,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .option.incorrect { border-color: #e0a0a1; background: var(--red-bg); color: var(--red); }
 .option.incorrect .option-key { background: var(--red); color: white; border-color: var(--red); }
 .feedback { margin-top: 14px; border-radius: 11px; padding: 10px 13px; font-size: 14px; font-weight: 650; }
+.options .feedback { margin-top: 0; }
 .feedback.good { color: var(--green); background: var(--green-bg); }
 .feedback.bad { color: var(--red); background: var(--red-bg); }
 .quiz-actions { margin-top: 19px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px; }
