@@ -51,6 +51,13 @@ let view = "quiz";
 let bankPage = 0;
 const pageSize = 12;
 const t = key => labels[language][key] || key;
+function questionCount(n) {
+  if (language === "kk") return n + " сұрақ";
+  const last = n % 10, lastTwo = n % 100;
+  const word = lastTwo >= 11 && lastTwo <= 14 ? "вопросов" :
+    last === 1 ? "вопрос" : last >= 2 && last <= 4 ? "вопроса" : "вопросов";
+  return n + " " + word;
+}
 
 function readSaved(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -278,7 +285,7 @@ function renderBank() {
     [q.text, ...q.options.map(o => o.text)].some(s => s.toLocaleLowerCase().includes(query))));
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   bankPage = Math.min(bankPage, pages - 1);
-  $("bank-count").textContent = matches.length + " " + t("questions");
+  $("bank-count").textContent = questionCount(matches.length);
   const list = $("bank-list");
   list.replaceChildren();
   if (!matches.length) list.append(element("p", "empty", t("noResults")));
