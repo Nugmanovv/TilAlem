@@ -21,6 +21,7 @@ const labels = {
     errorWork: "Қателермен жұмыс", errorDescription: "Қате жауап берген сұрақтарды қайта орындаңыз.",
     noMistakes: "Қате жауап жоқ. Барлық жауап дұрыс.", retryContinue: "Қателермен жұмысты жалғастыру",
     retryAgain: "Қалған қателерді қайталау", retryResult: "Қателермен жұмыс нәтижесі", backToResult: "Блок нәтижесіне оралу",
+    timer: "Уақыт", seconds: "с",
     noAnswer: "Жауап берілмеді", showOptions: "Нұсқалар мен жауап",
     practiceHere: "Осы жерден бастау", noResults: "Сұрауға сәйкес сұрақ табылмады.",
     page: "Бет", loadError: "Сұрақтар жүктелмеді. Бетті қайта ашып көріңіз.",
@@ -49,6 +50,7 @@ const labels = {
     errorWork: "Работа над ошибками", errorDescription: "Повторите вопросы, в которых вы ошиблись.",
     noMistakes: "Ошибок нет. Все ответы верны.", retryContinue: "Продолжить работу над ошибками",
     retryAgain: "Повторить оставшиеся ошибки", retryResult: "Результат работы над ошибками", backToResult: "К результатам блока",
+    timer: "Время", seconds: "с",
     noAnswer: "Без ответа", showOptions: "Варианты и ответ",
     practiceHere: "Начать с этого вопроса", noResults: "По вашему запросу ничего не найдено.",
     page: "Страница", loadError: "Не удалось загрузить вопросы. Попробуйте обновить страницу.",
@@ -70,6 +72,11 @@ let savedBlocks = {};
 let activeKey = null;
 let view = "quiz";
 let bankPage = 0;
+let clockSession = null;
+let clockQuestion = null;
+let clockRemaining = 30000;
+let clockDeadline = 0;
+let clockHandle = null;
 const pageSize = 30;
 const t = key => labels[language][key] || key;
 function questionCount(n) {
@@ -286,6 +293,7 @@ function renderBlocks() {
 }
 function showView(next) {
   view = next;
+  if (next !== "quiz") pauseQuestionClock();
   $("quiz-view").hidden = next !== "quiz";
   $("blocks-view").hidden = next !== "blocks";
   $("bank-view").hidden = next !== "bank";
@@ -297,6 +305,39 @@ function showView(next) {
   }
   if (next === "bank") renderBank();
   if (next === "blocks") renderBlocks();
+  if (next === "quiz") resumeQuestionClock();
+}
+function paintQuestionClock() {
+  const remaining = clockHandle === null ? clockRemaining : Math.max(0, clockDeadline - Date.now());
+  const label = $("clock-label");
+  const bar = $("clock-fill");
+  if (label) label.textContent = t("timer") + " · " + Math.ceil(remaining / 1000) + " " + t("seconds");
+  if (bar) bar.style.width = (remaining / 30000 * 100) + "%";
+  if (remaining <= 0 && clockHandle !== null) pauseQuestionClock();
+}
+function pauseQuestionClock() {
+  if (clockHandle === null) return;
+  clockRemaining = Math.max(0, clockDeadline - Date.now());
+  clearInterval(clockHandle);
+  clockHandle = null;
+}
+function resumeQuestionClock() {
+  if (view !== "quiz" || !session || session.done || clockSession !== session ||
+      clockQuestion !== session.order[session.pos] || answerOf(clockQuestion) !== null || clockRemaining <= 0) return;
+  if (clockHandle === null) {
+    clockDeadline = Date.now() + clockRemaining;
+    clockHandle = setInterval(paintQuestionClock, 200);
+  }
+  paintQuestionClock();
+}
+function prepareQuestionClock(id, revealed) {
+  if (clockSession !== session || clockQuestion !== id) {
+    pauseQuestionClock();
+    clockSession = session;
+    clockQuestion = id;
+    clockRemaining = 30000;
+  }
+  if (revealed) pauseQuestionClock();
 }
 function answerOf(id) {
   const value = session.answers[id];
@@ -342,11 +383,12 @@ function renderQuiz() {
   if (!session) return;
   const card = $("quiz-card");
   card.replaceChildren();
-  if (session.done) { renderResult(card); return; }
+  if (session.done) { pauseQuestionClock(); renderResult(card); return; }
   const id = session.order[session.pos];
   const q = byId.get(id);
   const answer = answerOf(id);
   const revealed = answer !== null;
+  prepareQuestionClock(id, revealed);
   const meta = element("div", "quiz-meta");
   meta.append(element("span", "chip", t(activeKey && activeKey.startsWith("retry:") ? "errorWork" : session.mode)),
     element("span", "progress-label", (session.pos + 1) + " / " + session.order.length));
@@ -360,8 +402,17 @@ function renderQuiz() {
   const fill = element("div", "progress-fill");
   fill.style.width = (completed / session.order.length * 100) + "%";
   track.append(fill);
+  const clock = element("div", "question-clock");
+  const clockLabel = element("span", "clock-label");
+  clockLabel.id = "clock-label";
+  clockLabel.setAttribute("role", "timer");
+  const clockTrack = element("div", "clock-track");
+  const clockFill = element("div", "clock-fill");
+  clockFill.id = "clock-fill";
+  clockTrack.append(clockFill);
+  clock.append(clockLabel, clockTrack);
   card.append(meta, track, element("div", "question-number", t("block") + " " + session.block + " · " + t("question") + " № " + id),
-    element("h2", "question-title", q.text));
+    element("h2", "question-title", q.text), clock);
   const options = element("div", "options");
   options.setAttribute("role", "group");
   options.setAttribute("aria-label", t("choose"));
@@ -398,6 +449,8 @@ function renderQuiz() {
   next.disabled = answer === null;
   actions.append(prev, element("span", "shortcut", t("shortcut")), next);
   card.append(actions);
+  if (!revealed) resumeQuestionClock();
+  else paintQuestionClock();
 }
 function resultParentKey() {
   if (!activeKey || !activeKey.startsWith("retry:")) return activeKey;
@@ -572,9 +625,12 @@ async function init() {
   language = readSaved("systemquiz-language") === "ru" ? "ru" : "kk";
   applyLanguage();
   try {
-    const response = await fetch("./questions.json");
-    if (!response.ok) throw new Error("load");
-    questions = await response.json();
+    if (typeof SYSTEMQUIZ_EMBEDDED !== "undefined") questions = SYSTEMQUIZ_EMBEDDED;
+    else {
+      const response = await fetch("./questions.json");
+      if (!response.ok) throw new Error("load");
+      questions = await response.json();
+    }
     if (!Array.isArray(questions) || questions.length !== 400) throw new Error("data");
     byId = new Map(questions.map(q => [q.id, q]));
     if (restoreBlocks()) {
@@ -582,6 +638,7 @@ async function init() {
       persist();
       renderQuiz();
     } else startSession({config:{block:1, mode:"practice", shuffle:false}});
+    if (!session || session.done || !Object.keys(session.answers).length) showView("blocks");
   } catch {
     const card = $("quiz-card");
     card.replaceChildren(element("p", "feedback bad", t("loadError")),
